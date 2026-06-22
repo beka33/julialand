@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JuliaLand 💗</title>
+
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    color: #5b2141;
+    background: linear-gradient(135deg, #ffc4df, #ffd8eb, #e7c7ff, #ffc0d8);
+    background-size: 400% 400%;
+    animation: gradientMove 12s ease infinite;
+  }
+
+  @keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .heart {
+    position: fixed;
+    bottom: -40px;
+    pointer-events: none;
+    animation: floatUp linear forwards;
+    z-index: 1;
+  }
+
+  @keyframes floatUp {
+    from { transform: translateY(0) rotate(0deg); opacity: 0; }
+    15% { opacity: 0.85; }
+    to { transform: translateY(-115vh) rotate(360deg); opacity: 0; }
+  }
+
+  .screen {
+    display: none;
+    min-height: 100vh;
+    width: 100%;
+    padding: 24px 18px;
+    position: relative;
+    z-index: 2;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen.active { display: flex; }
+
+  .card {
+    width: min(560px, 100%);
+    text-align: center;
+    padding: 30px 22px;
+    border-radius: 30px;
+    background: rgba(255,255,255,0.72);
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 15px 45px rgba(125, 40, 92, 0.22);
+    backdrop-filter: blur(10px);
+    animation: appear 0.55s ease;
+  }
+
+  @keyframes appear {
+    from { opacity: 0; transform: scale(.88) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  h1 {
+    font-size: clamp(34px, 9vw, 56px);
+    margin: 0 0 10px;
+    color: #d23d82;
+    text-shadow: 2px 3px 0 #fff;
+  }
+
+  h2 {
+    font-size: clamp(24px, 6vw, 34px);
+    margin: 0 0 22px;
+    color: #8f2b63;
+  }
+
+  p {
+    font-size: 18px;
+    line-height: 1.55;
+  }
+
+  .emoji {
+    font-size: 64px;
+    display: block;
+    margin: 8px 0 15px;
+    animation: bounce 1.7s infinite;
+  }
+
+  @keyframes bounce {
+    50% { transform: translateY(-10px) rotate(7deg); }
+  }
+
+  .buttons {
+    display: grid;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  button {
+    border: none;
+    cursor: pointer;
+    border-radius: 18px;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: bold;
+    color: white;
+    background: linear-gradient(135deg, #f65fa4, #d84386);
+    box-shadow: 0 7px 0 #ad2e68, 0 12px 20px rgba(120, 20, 70, 0.2);
+    transition: transform .14s, box-shadow .14s, filter .14s;
+    touch-action: manipulation;
+  }
+
+  button:hover { filter: brightness(1.08); transform: translateY(-2px); }
+  button:active {
+    transform: translateY(6px) scale(.97);
+    box-shadow: 0 1px 0 #ad2e68;
+  }
+
+  .small-text {
+    margin-top: 18px;
+    font-size: 14px;
+    opacity: .72;
+  }
+
+  .correct {
+    animation: correctFlash .6s ease;
+  }
+
+  @keyframes correctFlash {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); background: #fff4a9; }
+  }
+
+  #escapeArea {
+    position: relative;
+    height: 230px;
+    margin-top: 18px;
+  }
+
+  #yesBtn, #noBtn, #exitBtn {
+    position: absolute;
+    width: 145px;
+  }
+
+  #yesBtn { left: 50%; top: 10px; transform: translateX(-50%); }
+  #noBtn { left: 10%; top: 95px; }
+  #exitBtn { right: 7%; top: 160px; }
+
+  .final-message {
+    font-size: 20px;
+    line-height: 1.65;
+    font-weight: 500;
+  }
+
+  .verse {
+    margin-top: 25px;
+    padding: 15px;
+    border-radius: 18px;
+    background: rgba(255, 219, 237, .8);
+    font-style: italic;
+    font-size: 16px;
+  }
+
+  .bonus {
+    margin-top: 16px;
+    font-weight: bold;
+    color: #d23d82;
+    font-size: 22px;
+  }
+
+  .shake { animation: shake .45s; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+</style>
+</head>
+
+<body>
+
+<audio id="bgMusic" loop src="background.mp3"></audio>
+<audio id="clickSound" src="click.mp3"></audio>
+<audio id="correctSound" src="correct.mp3"></audio>
+<audio id="phonkMusic" loop src="yara-yara.mp3"></audio>
+
+<section class="screen active" id="welcome">
+  <div class="card">
+    <span class="emoji">💗</span>
+    <h1>ДОБРО ПОЖАЛОВАТЬ</h1>
+    <h2>в JuliaLand</h2>
+    <p>Здесь начинается одна очень важная миссия.</p>
+    <div class="buttons">
+      <button onclick="startGame()">НАЧАТЬ ИГРУ</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="player">
+  <div class="card">
+    <span class="emoji">🎮</span>
+    <h2>Кто играет?</h2>
+    <div class="buttons">
+      <button onclick="choosePlayer()">Юля</button>
+      <button onclick="choosePlayer()">Юля</button>
+      <button onclick="choosePlayer()">Юля</button>
+      <button onclick="choosePlayer()">Юля</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="quiz">
+  <div class="card" id="quizCard">
+    <span class="emoji" id="questionEmoji">✨</span>
+    <h2 id="questionText"></h2>
+    <div class="buttons" id="answers"></div>
+    <p class="small-text" id="progress"></p>
+  </div>
+</section>
+
+<section class="screen" id="finalChoice">
+  <div class="card">
+    <span class="emoji">🎁</span>
+    <h2>Готова к сюрпризу?</h2>
+    <div id="escapeArea">
+      <button id="yesBtn" onclick="showFinal()">Да</button>
+      <button id="noBtn">Нет</button>
+      <button id="exitBtn">Выйти из игры</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="final">
+  <div class="card">
+    <span class="emoji">🌸</span>
+    <h2>Миссия выполнена!</h2>
+
+    <p class="final-message">
+      Юля, я сделал эту маленькую игру просто так.<br>
+      Мне захотелось, чтобы ты улыбнулась.<br>
+      Пусть у тебя будет всё отлично, ведь красивая девушка, как ты,
+      реально заслуживает этого. 💌
+    </p>
+
+    <div class="bonus">+67 к настроению получено</div>
+
+    <div class="verse">
+      «Весёлое сердце благотворно, как врачевство».<br>
+      — Притчи 17:22
+    </div>
+  </div>
+</section>
+
+<script>
+  const questions = [
+    {
+      emoji: "🔐",
+      text: "Пароль от хорошего дня?",
+      answers: ["Не знаю", "Кофе", "Ещё пять минут сна", "67"],
+      correct: 3
+    },
+    {
+      emoji: "🧠",
+      text: "Система обнаружила слишком высокий уровень лютости. Что делать?",
+      answers: [
+        "Срочно выключить компьютер",
+        "Позвать специалистов",
+        "Сделать вид, что ничего не произошло",
+        "Принять факт: Юля слишком мощная"
+      ],
+      correct: 3
+    },
+    {
+      emoji: "💗",
+      text: "Почему Бека всегда счастливый?",
+      answers: [
+        "Потому что он нашёл клад",
+        "Потому что всегда есть вкусная еда",
+        "Потому что он знает код 67",
+        "Потому что Юля всегда рядом"
+      ],
+      correct: 3
+    },
+    {
+      emoji: "🗝️",
+      text: "Что нужно для прохождения финального уровня?",
+      answers: [
+        "Ключ от подвала",
+        "Карта сокровищ",
+        "Очень серьёзное лицо",
+        "Уверенность, что 67 — это серьёзно"
+      ],
+      correct: 3
+    }
+  ];
+
+  let currentQuestion = 0;
+
+  const bgMusic = document.getElementById("bgMusic");
+  const clickSound = document.getElementById("clickSound");
+  const correctSound = document.getElementById("correctSound");
+  const phonkMusic = document.getElementById("phonkMusic");
+
+  function sound(audio) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  function switchScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function startGame() {
+    sound(clickSound);
+    bgMusic.volume = 0.25;
+    bgMusic.play().catch(() => {});
+    switchScreen("player");
+    hearts(10);
+  }
+
+  function choosePlayer() {
+    sound(clickSound);
+    switchScreen("quiz");
+    showQuestion();
+    hearts(8);
+  }
+
+  function showQuestion() {
+    const q = questions[currentQuestion];
+    document.getElementById("questionEmoji").textContent = q.emoji;
+    document.getElementById("questionText").textContent = q.text;
+    document.getElementById("progress").textContent =
+      `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+
+    const answers = document.getElementById("answers");
+    answers.innerHTML = "";
+
+    q.answers.forEach((answer, index) => {
+      const btn = document.createElement("button");
+      btn.textContent = answer;
+      btn.onclick = () => answerQuestion(index, btn);
+      answers.appendChild(btn);
+    });
+  }
+
+  function answerQuestion(index, btn) {
+    sound(clickSound);
+    const q = questions[currentQuestion];
+
+    if (index === q.correct) {
+      sound(correctSound);
+      btn.classList.add("correct");
+      hearts(16);
+
+      setTimeout(() => {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+          showQuestion();
+        } else {
+          switchScreen("finalChoice");
+        }
+      }, 650);
+    } else {
+      btn.style.transform = "translateX(8px)";
+      setTimeout(() => btn.style.transform = "", 180);
+    }
+  }
+
+  function moveButton(button) {
+    const area = document.getElementById("escapeArea");
+    const maxX = area.clientWidth - button.offsetWidth;
+    const maxY = area.clientHeight - button.offsetHeight;
+
+    const x = Math.max(0, Math.random() * maxX);
+    const y = Math.max(0, Math.random() * maxY);
+
+    button.style.left = x + "px";
+    button.style.top = y + "px";
+    button.style.right = "auto";
+    button.style.transform = "none";
+  }
+
+  const noBtn = document.getElementById("noBtn");
+  const exitBtn = document.getElementById("exitBtn");
+
+  ["mouseenter", "touchstart", "click"].forEach(event => {
+    noBtn.addEventListener(event, e => {
+      e.preventDefault();
+      sound(clickSound);
+      moveButton(noBtn);
+    });
+
+    exitBtn.addEventListener(event, e => {
+      e.preventDefault();
+      sound(clickSound);
+
+      if (event === "click") {
+        alert("Реально хочешь упустить лютость? Не буди во мне зверя.");
+      }
+
+      moveButton(exitBtn);
+    });
+  });
+
+  function showFinal() {
+    sound(correctSound);
+    bgMusic.pause();
+    phonkMusic.volume = 0.22;
+    phonkMusic.play().catch(() => {});
+    switchScreen("final");
+    document.querySelector("#final .card").classList.add("shake");
+    hearts(35);
+  }
+
+  function hearts(amount) {
+    const icons = ["💗", "💖", "💕", "✨", "🌸", "💞"];
+
+    for (let i = 0; i < amount; i++) {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = icons[Math.floor(Math.random() * icons.length)];
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = (18 + Math.random() * 28) + "px";
+      heart.style.animationDuration = (4 + Math.random() * 4) + "s";
+      heart.style.animationDelay = (Math.random() * 1.5) + "s";
+      document.body.appendChild(heart);
+
+      setTimeout(() => heart.remove(), 9000);
+    }
+  }
+
+  setInterval(() => hearts(1), 1300);
+</script>
+
+</body>
+</html>
